@@ -3,6 +3,7 @@ var bcrypto = require('./crypto')
 var bscript = require('./script')
 var bufferutils = require('./bufferutils')
 var opcodes = require('bitcoin-ops')
+var networks = require('./networks')
 var typeforce = require('typeforce')
 var types = require('./types')
 var varuint = require('varuint-bitcoin')
@@ -21,8 +22,10 @@ function vectorSize (someVector) {
   }, 0)
 }
 
-function Transaction () {
+function Transaction (network) {
+  this.network = network || networks.bitcoin
   this.version = 1
+  this.time = Math.floor(new Date().getTime() / 1000)
   this.locktime = 0
   this.ins = []
   this.outs = []
@@ -46,7 +49,8 @@ var BLANK_OUTPUT = {
   valueBuffer: VALUE_UINT64_MAX
 }
 
-Transaction.fromBuffer = function (buffer, __noStrict) {
+Transaction.fromBuffer = function (buffer, __noStrict, network) {
+  network = network || networks.bitcoin
   var offset = 0
   function readSlice (n) {
     offset += n
@@ -88,9 +92,10 @@ Transaction.fromBuffer = function (buffer, __noStrict) {
     return vector
   }
 
-  var tx = new Transaction()
+  var tx = new Transaction(network)
   tx.version = readInt32()
-
+  if (network.isPoS) tx.time = readUInt32()
+  
   var marker = buffer.readUInt8(offset)
   var flag = buffer.readUInt8(offset + 1)
 
@@ -137,8 +142,8 @@ Transaction.fromBuffer = function (buffer, __noStrict) {
   return tx
 }
 
-Transaction.fromHex = function (hex) {
-  return Transaction.fromBuffer(Buffer.from(hex, 'hex'))
+Transaction.fromHex = function (hex,network) {
+  return Transaction.fromBuffer(Buffer.from(hex, 'hex'),null, network)
 }
 
 Transaction.isCoinbaseHash = function (buffer) {
@@ -207,9 +212,11 @@ Transaction.prototype.byteLength = function () {
 
 Transaction.prototype.__byteLength = function (__allowWitness) {
   var hasWitnesses = __allowWitness && this.hasWitnesses()
-
+  var PoSLen=0
+  if (this.network.isPoS) {PoSLen=4}
+  
   return (
-    (hasWitnesses ? 10 : 8) +
+    (hasWitnesses ? 10 : 8) + PoSLen +
     varuint.encodingLength(this.ins.length) +
     varuint.encodingLength(this.outs.length) +
     this.ins.reduce(function (sum, input) { return sum + 40 + varSliceSize(input.script) }, 0) +
@@ -219,8 +226,9 @@ Transaction.prototype.__byteLength = function (__allowWitness) {
 }
 
 Transaction.prototype.clone = function () {
-  var newTx = new Transaction()
+  var newTx = new Transaction(this.network)
   newTx.version = this.version
+  newTx.time = this.time
   newTx.locktime = this.locktime
 
   newTx.ins = this.ins.map(function (txIn) {
@@ -389,6 +397,7 @@ Transaction.prototype.hashForWitnessV0 = function (inIndex, prevOutScript, value
 
   var input = this.ins[inIndex]
   writeUInt32(this.version)
+// #GOS  if (this.network.isPoS) writeUInt32(this.time)
   writeSlice(hashPrevouts)
   writeSlice(hashSequence)
   writeSlice(input.hash)
@@ -432,6 +441,7 @@ Transaction.prototype.__toBuffer = function (buffer, initialOffset, __allowWitne
   function writeVector (vector) { writeVarInt(vector.length); vector.forEach(writeVarSlice) }
 
   writeInt32(this.version)
+  if (this.network.isPoS) writeUInt32(this.time)
 
   var hasWitnesses = __allowWitness && this.hasWitnesses()
 

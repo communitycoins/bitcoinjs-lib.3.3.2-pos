@@ -4,6 +4,7 @@ var bcrypto = require('./crypto')
 var bscript = require('./script')
 var btemplates = require('./templates')
 var networks = require('./networks')
+
 var ops = require('bitcoin-ops')
 var typeforce = require('typeforce')
 var types = require('./types')
@@ -465,6 +466,7 @@ function buildInput (input, allowIncomplete) {
 }
 
 function TransactionBuilder (network, maximumFeeRate) {
+  this.network = network || networks.bitcoin
   this.prevTxMap = {}
   this.network = network || networks.bitcoin
 
@@ -472,7 +474,7 @@ function TransactionBuilder (network, maximumFeeRate) {
   this.maximumFeeRate = maximumFeeRate || 2500
 
   this.inputs = []
-  this.tx = new Transaction()
+  this.tx = new Transaction(network)
 }
 
 TransactionBuilder.prototype.setLockTime = function (locktime) {
@@ -501,7 +503,9 @@ TransactionBuilder.fromTransaction = function (transaction, network) {
   var txb = new TransactionBuilder(network)
 
   // Copy transaction fields
+  // #GOS some doubt about need for prototye setTime
   txb.setVersion(transaction.version)
+  txb.tx.time = transaction.time
   txb.setLockTime(transaction.locktime)
 
   // Copy outputs (done first to avoid signature invalidation)
@@ -599,7 +603,7 @@ TransactionBuilder.prototype.__addInputUnsafe = function (txHash, vout, options)
   return vin
 }
 
-TransactionBuilder.prototype.addOutput = function (scriptPubKey, value) {
+TransactionBuilder.prototype.addOutput = function (scriptPubKey, value, network) {
   if (!this.__canModifyOutputs()) {
     throw new Error('No, this would invalidate signatures')
   }

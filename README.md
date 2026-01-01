@@ -1,13 +1,12 @@
 # BitcoinJS (bitcoinjs-lib)
-[![Build Status](https://travis-ci.org/bitcoinjs/bitcoinjs-lib.png?branch=master)](https://travis-ci.org/bitcoinjs/bitcoinjs-lib)
-[![NPM](https://img.shields.io/npm/v/bitcoinjs-lib.svg)](https://www.npmjs.org/package/bitcoinjs-lib)
-[![tip for next commit](https://tip4commit.com/projects/735.svg)](http://tip4commit.com/projects/735)
-
-[![js-standard-style](https://cdn.rawgit.com/feross/standard/master/badge.svg)](https://github.com/feross/standard)
 
 The pure JavaScript Bitcoin library for node.js and browsers.
 Estimated to be in use by over 15 million wallet users and is the backbone for almost all Bitcoin web wallets in production today.
 
+## Fork from tag 3.2.2
+
+This is a fork from tag 3.2.2 (https://github.com/bitcoinjs/bitcoinjs-lib). It is on a threshold  of drastic undressing of bitcoinJS-lib, such as HDnodes and TransactionBuilder. 
+A policy of the maintainers is to move to partially signed transactions (psbt) and off course to accommodate new bitcoin transaction types. Back in 2015 (1.5.7) https://github.com/bitcoinjs/bitcoinjs-lib/pull/428 it was already clear that bitcoinJS wouldn't accommodate POS so POS requires coin specific versions. Once we can successfully test POS on 3.2.2 we have a starting point for all currently known communitycoins.
 
 ## Features
 - Clean: Pure JavaScript, concise code, easy to read.

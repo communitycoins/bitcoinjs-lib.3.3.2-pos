@@ -500,6 +500,7 @@ TransactionBuilder.prototype.setVersion = function (version) {
 }
 
 TransactionBuilder.fromTransaction = function (transaction, network) {
+  network = network || transaction.network
   var txb = new TransactionBuilder(network)
 
   // Copy transaction fields
@@ -507,6 +508,7 @@ TransactionBuilder.fromTransaction = function (transaction, network) {
   txb.setVersion(transaction.version)
   txb.tx.time = transaction.time
   txb.setLockTime(transaction.locktime)
+  txb.tx.comment = transaction.comment
 
   // Copy outputs (done first to avoid signature invalidation)
   transaction.outs.forEach(function (txOut) {

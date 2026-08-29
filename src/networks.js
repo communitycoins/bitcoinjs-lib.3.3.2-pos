@@ -143,6 +143,7 @@ module.exports = {
     scriptHash: 0x1e,
     wif: 0xb5,
     HD: 1500,
-    isPoS: true
+    isPoS: true,
+    hasTransactionComment: true
   }
 }

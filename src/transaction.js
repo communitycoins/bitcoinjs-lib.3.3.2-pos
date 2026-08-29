@@ -27,6 +27,7 @@ function Transaction (network) {
   this.version = 1
   this.time = Math.floor(new Date().getTime() / 1000)
   this.locktime = 0
+  this.comment = EMPTY_SCRIPT
   this.ins = []
   this.outs = []
 }
@@ -135,6 +136,7 @@ Transaction.fromBuffer = function (buffer, __noStrict, network) {
   }
 
   tx.locktime = readUInt32()
+  if (network.hasTransactionComment) tx.comment = readVarSlice()
 
   if (__noStrict) return tx
   if (offset !== buffer.length) throw new Error('Transaction has unexpected data')
@@ -214,9 +216,10 @@ Transaction.prototype.__byteLength = function (__allowWitness) {
   var hasWitnesses = __allowWitness && this.hasWitnesses()
   var PoSLen=0
   if (this.network.isPoS) {PoSLen=4}
+  var commentLen = this.network.hasTransactionComment ? varSliceSize(this.comment) : 0
   
   return (
-    (hasWitnesses ? 10 : 8) + PoSLen +
+    (hasWitnesses ? 10 : 8) + PoSLen + commentLen +
     varuint.encodingLength(this.ins.length) +
     varuint.encodingLength(this.outs.length) +
     this.ins.reduce(function (sum, input) { return sum + 40 + varSliceSize(input.script) }, 0) +
@@ -230,6 +233,7 @@ Transaction.prototype.clone = function () {
   newTx.version = this.version
   newTx.time = this.time
   newTx.locktime = this.locktime
+  newTx.comment = this.comment
 
   newTx.ins = this.ins.map(function (txIn) {
     return {
@@ -477,6 +481,7 @@ Transaction.prototype.__toBuffer = function (buffer, initialOffset, __allowWitne
   }
 
   writeUInt32(this.locktime)
+  if (this.network.hasTransactionComment) writeVarSlice(this.comment)
 
   // avoid slicing unless necessary
   if (initialOffset !== undefined) return buffer.slice(initialOffset, offset)
